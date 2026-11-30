@@ -323,38 +323,67 @@ HTML_TEMPLATE = r"""<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DART Week Overview — Tranche 1 Visuals</title>
+<title>DART weekly performance</title>
 <style>
+  :root {
+    color-scheme: light;
+    --canvas: #eef4f3;
+    --card: #ffffff;
+    --foreground: #162d36;
+    --muted-foreground: #405861;
+    --primary: #006358;
+    --primary-foreground: #ffffff;
+    --secondary: #e7f2ef;
+    --border: #becfce;
+    --control-border: #758b8e;
+    --ring: #165fa1;
+    --radius: 10px;
+    --popover: #162d36;
+    --popover-foreground: #ffffff;
+    --font-sans: "Trebuchet MS", system-ui, sans-serif;
+    --font-mono: ui-monospace, monospace;
+  }
   * { box-sizing: border-box; }
   html, body {
     margin: 0;
-    padding: 0;
-    font-family: var(--font-sans, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
-    color: var(--foreground, #e5e7eb);
+    background: var(--canvas);
+    font-family: var(--font-sans);
+    color: var(--foreground);
     line-height: 1.45;
   }
-  .wrap {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    width: 100%;
-    max-width: 1120px;
-    margin: 0 auto;
+  .container {
+    width: min(1200px, calc(100% - 32px));
+    margin-inline: auto;
   }
   .intro {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
+    padding: 30px 0 24px;
+    color: #fff;
+    background: #103c40;
+    border-bottom: 5px solid #47b8a2;
   }
   .intro h1 {
-    margin: 0;
-    font-size: 18px;
-    font-weight: 700;
-    letter-spacing: -0.01em;
+    margin: 0 0 6px;
+    font-size: clamp(30px, 5vw, 52px);
+    line-height: 1.12;
+    letter-spacing: -0.035em;
   }
-  .intro .sub {
-    font-size: 12px;
-    color: var(--muted-foreground, #9ca3af);
+  .intro .sub { font-size: 15px; color: #d3ebe7; }
+  .section-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    margin-top: 20px;
+  }
+  .section-nav a {
+    color: inherit;
+    font-weight: 700;
+    text-underline-offset: 4px;
+  }
+  .wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+    padding-block: 22px 40px;
   }
   .kpis {
     display: grid;
@@ -365,33 +394,32 @@ HTML_TEMPLATE = r"""<!doctype html>
     .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   .kpi {
-    background: var(--card, rgba(128,128,128,0.08));
-    border: 1px solid var(--border, rgba(128,128,128,0.24));
-    border-radius: var(--radius, 10px);
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
     padding: 12px 14px;
   }
   .kpi-lbl {
-    font-size: 10.5px;
-    color: var(--muted-foreground, #9ca3af);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+    font-size: 13px;
+    color: var(--muted-foreground);
   }
   .kpi-val {
-    font-size: 20px;
+    font-size: clamp(21px, 2.5vw, 32px);
     font-weight: 700;
     margin-top: 2px;
     font-variant-numeric: tabular-nums;
   }
   .kpi-sub {
-    font-size: 11px;
-    color: var(--muted-foreground, #9ca3af);
+    font-size: 13px;
+    color: var(--muted-foreground);
     margin-top: 2px;
   }
   .panel {
-    background: var(--card, rgba(128,128,128,0.08));
-    border: 1px solid var(--border, rgba(128,128,128,0.24));
-    border-radius: var(--radius, 10px);
-    padding: 16px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    min-width: 0;
+    padding: clamp(14px, 3vw, 28px);
   }
   .panel-head {
     display: flex;
@@ -399,23 +427,27 @@ HTML_TEMPLATE = r"""<!doctype html>
     align-items: baseline;
     flex-wrap: wrap;
     gap: 6px 12px;
-    margin-bottom: 10px;
+    margin-bottom: 16px;
   }
   .panel-title {
-    font-size: 15px;
+    margin: 0 0 4px;
+    font-size: clamp(22px, 3vw, 28px);
     font-weight: 700;
     letter-spacing: -0.01em;
   }
   .panel-sub {
-    font-size: 11.5px;
-    color: var(--muted-foreground, #9ca3af);
+    font-size: 14px;
+    color: var(--muted-foreground);
   }
   .toolbar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px 12px;
-    margin-bottom: 12px;
+    gap: 10px 18px;
+    margin-bottom: 16px;
+    padding: 12px;
+    background: var(--secondary);
+    border-radius: var(--radius);
   }
   .btn-group {
     display: inline-flex;
@@ -424,28 +456,43 @@ HTML_TEMPLATE = r"""<!doctype html>
     align-items: center;
   }
   .grp-lbl {
-    font-size: 11px;
-    color: var(--muted-foreground, #9ca3af);
-    margin-right: 2px;
+    font-size: 13px;
+    color: var(--muted-foreground);
+    margin-right: 4px;
+    font-weight: 700;
   }
   .btn, select {
-    border: 1px solid var(--border, rgba(128,128,128,0.32));
-    background: var(--secondary, rgba(128,128,128,0.14));
-    color: var(--secondary-foreground, var(--foreground, #e5e7eb));
-    border-radius: calc(var(--radius, 8px) - 2px);
-    padding: 4px 9px;
-    font-size: 11.5px;
+    border: 1px solid var(--control-border);
+    background: var(--card);
+    color: var(--foreground);
+    border-radius: calc(var(--radius) - 2px);
+    min-height: 38px;
+    padding: 7px 10px;
+    font-weight: 600;
+    font-size: 14px;
     cursor: pointer;
     font-family: inherit;
     line-height: 1.3;
   }
-  .btn:hover, select:hover {
-    border-color: var(--ring, #60a5fa);
+  .btn:hover, select:hover { box-shadow: inset 0 0 0 1px currentColor; }
+  :focus-visible { outline: 3px solid var(--ring); outline-offset: 3px; }
+  .intro a:focus-visible { outline-color: #9af4df; }
+  .check-control {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    cursor: pointer;
   }
-  .btn.active {
-    background: var(--primary, #3b82f6);
-    color: var(--primary-foreground, #ffffff);
-    border-color: var(--primary, #3b82f6);
+  input[type="checkbox"] { accent-color: var(--primary); }
+  .chart-scroll { overflow-x: auto; }
+  .chart-scroll svg { min-width: 620px; }
+  .scorecard-grid .chart-scroll svg { min-width: 400px; }
+
+  .btn.active, .btn.play-btn {
+    background: var(--primary);
+    color: var(--primary-foreground);
+    border-color: var(--primary);
     font-weight: 600;
   }
   .btn.play-btn {
@@ -454,7 +501,7 @@ HTML_TEMPLATE = r"""<!doctype html>
   }
   input[type="range"] {
     width: 100%;
-    accent-color: var(--primary, #3b82f6);
+    accent-color: var(--primary);
     cursor: pointer;
     margin: 2px 0;
   }
@@ -462,8 +509,8 @@ HTML_TEMPLATE = r"""<!doctype html>
     display: flex;
     flex-wrap: wrap;
     gap: 12px;
-    font-size: 11px;
-    color: var(--muted-foreground, #9ca3af);
+    font-size: 13px;
+    color: var(--muted-foreground);
     margin-top: 8px;
     align-items: center;
   }
@@ -489,13 +536,14 @@ HTML_TEMPLATE = r"""<!doctype html>
     align-items: start;
   }
   @media (max-width: 660px) {
-    .map-grid { grid-template-columns: 1fr; }
+    .map-grid { grid-template-columns: minmax(0, 1fr); }
   }
   .map-stage {
-    border: 1px solid var(--border, rgba(128,128,128,0.22));
-    border-radius: calc(var(--radius, 10px) - 2px);
+    border: 1px solid var(--border);
+    border-radius: calc(var(--radius) - 2px);
     overflow: hidden;
     position: relative;
+    background: #d8edf4;
   }
   .map-side {
     display: flex;
@@ -503,14 +551,16 @@ HTML_TEMPLATE = r"""<!doctype html>
     gap: 10px;
   }
   .clock-box {
-    border: 1px solid var(--border, rgba(128,128,128,0.22));
-    border-radius: calc(var(--radius, 10px) - 2px);
+    border: 1px solid var(--border);
+    border-radius: calc(var(--radius) - 2px);
     padding: 10px 12px;
-    background: var(--secondary, rgba(128,128,128,0.08));
+    background: var(--secondary);
   }
   .clock-time {
-    font-family: var(--font-mono, ui-monospace, monospace);
-    font-size: 22px;
+    font-family: var(--font-mono);
+    font-size: 30px;
+    flex-wrap: wrap;
+    gap: 4px 12px;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     display: flex;
@@ -518,10 +568,10 @@ HTML_TEMPLATE = r"""<!doctype html>
     align-items: baseline;
   }
   .clock-day {
-    font-family: var(--font-sans, system-ui, sans-serif);
-    font-size: 12px;
+    font-family: var(--font-sans);
+    font-size: 14px;
     font-weight: 500;
-    color: var(--muted-foreground, #9ca3af);
+    color: var(--muted-foreground);
   }
   .live-stats {
     display: grid;
@@ -530,20 +580,20 @@ HTML_TEMPLATE = r"""<!doctype html>
     margin-top: 8px;
   }
   .mini-stat {
-    font-size: 11px;
-    color: var(--muted-foreground, #9ca3af);
+    font-size: 13px;
+    color: var(--muted-foreground);
   }
   .mini-stat b {
     display: block;
     font-size: 14px;
-    color: var(--foreground, #e5e7eb);
+    color: var(--foreground);
     font-variant-numeric: tabular-nums;
   }
   .train-inspector {
-    border: 1px solid var(--border, rgba(128,128,128,0.22));
-    border-radius: calc(var(--radius, 10px) - 2px);
+    border: 1px solid var(--border);
+    border-radius: calc(var(--radius) - 2px);
     padding: 10px 12px;
-    font-size: 11.5px;
+    font-size: 14px;
     min-height: 76px;
   }
   .train-inspector .ti-head {
@@ -554,22 +604,20 @@ HTML_TEMPLATE = r"""<!doctype html>
     gap: 6px;
   }
   .train-inspector .ti-sub {
-    color: var(--muted-foreground, #9ca3af);
-    font-size: 11px;
+    color: var(--muted-foreground);
+    font-size: 13px;
   }
   .train-list {
-    border: 1px solid var(--border, rgba(128,128,128,0.22));
-    border-radius: calc(var(--radius, 10px) - 2px);
+    border: 1px solid var(--border);
+    border-radius: calc(var(--radius) - 2px);
     overflow: hidden;
   }
   .train-list-head {
-    font-size: 10.5px;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--muted-foreground, #9ca3af);
+    font-size: 13px;
+    color: var(--muted-foreground);
     padding: 6px 10px;
-    border-bottom: 1px solid var(--border, rgba(128,128,128,0.2));
-    background: var(--secondary, rgba(128,128,128,0.08));
+    border-bottom: 1px solid var(--border);
+    background: var(--secondary);
   }
   .train-rows {
     max-height: 186px;
@@ -577,35 +625,35 @@ HTML_TEMPLATE = r"""<!doctype html>
   }
   .train-row {
     display: grid;
-    grid-template-columns: 44px 1fr auto;
+    grid-template-columns: 65px minmax(0, 1fr) auto;
     gap: 6px;
     padding: 5px 10px;
-    font-size: 11.5px;
-    border-bottom: 1px solid var(--border, rgba(128,128,128,0.12));
+    font-size: 14px;
+    border-bottom: 1px solid var(--border);
     cursor: pointer;
     align-items: center;
   }
   .train-row:last-child { border-bottom: none; }
   .train-row:hover, .train-row.pinned {
-    background: var(--secondary, rgba(128,128,128,0.18));
+    background: var(--secondary);
   }
   .tcode {
-    font-family: var(--font-mono, ui-monospace, monospace);
+    font-family: var(--font-mono);
     font-weight: 600;
-    font-size: 11px;
+    font-size: 13px;
   }
   .troute {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    color: var(--muted-foreground, #9ca3af);
-    font-size: 11px;
+    color: var(--muted-foreground);
+    font-size: 13px;
   }
   .badge {
     display: inline-block;
     padding: 1px 6px;
     border-radius: 999px;
-    font-size: 10.5px;
+    font-size: 13px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     color: #fff;
@@ -624,27 +672,27 @@ HTML_TEMPLATE = r"""<!doctype html>
     flex-wrap: wrap;
     gap: 6px 14px;
     padding: 8px 12px;
-    border-radius: calc(var(--radius, 10px) - 2px);
-    background: var(--secondary, rgba(128,128,128,0.1));
+    border-radius: calc(var(--radius) - 2px);
+    background: var(--secondary);
     margin-bottom: 12px;
-    font-size: 11.5px;
+    font-size: 14px;
     font-variant-numeric: tabular-nums;
   }
-  .stat-strip span { color: var(--muted-foreground, #9ca3af); }
-  .stat-strip b { color: var(--foreground, #e5e7eb); margin-left: 3px; }
+  .stat-strip span { color: var(--muted-foreground); }
+  .stat-strip b { color: var(--foreground); margin-left: 3px; }
   .dist-stack {
     display: flex;
     flex-direction: column;
     gap: 14px;
   }
   .subchart-title {
-    font-size: 12.5px;
+    font-size: 16px;
     font-weight: 600;
     margin: 0 0 4px 0;
   }
   .subchart-note {
-    font-size: 11px;
-    color: var(--muted-foreground, #9ca3af);
+    font-size: 13px;
+    color: var(--muted-foreground);
     margin: 0 0 6px 0;
   }
 
@@ -656,15 +704,15 @@ HTML_TEMPLATE = r"""<!doctype html>
     align-items: start;
   }
   @media (max-width: 660px) {
-    .scorecard-grid { grid-template-columns: 1fr; }
+    .scorecard-grid { grid-template-columns: minmax(0, 1fr); }
   }
   .station-readout {
-    border: 1px solid var(--border, rgba(128,128,128,0.22));
-    border-radius: calc(var(--radius, 10px) - 2px);
+    border: 1px solid var(--border);
+    border-radius: calc(var(--radius) - 2px);
     padding: 8px 11px;
-    font-size: 11.5px;
+    font-size: 14px;
     margin-bottom: 10px;
-    background: var(--secondary, rgba(128,128,128,0.08));
+    background: var(--secondary);
     min-height: 36px;
     display: flex;
     flex-wrap: wrap;
@@ -675,22 +723,22 @@ HTML_TEMPLATE = r"""<!doctype html>
   /* Shared SVG & Tooltip */
   svg { display: block; width: 100%; height: auto; }
   svg text {
-    fill: var(--foreground, #e5e7eb);
-    font-family: var(--font-sans, system-ui, sans-serif);
-    font-size: 10.5px;
+    fill: var(--foreground);
+    font-family: var(--font-sans);
+    font-size: 11px;
   }
-  svg text.muted { fill: var(--muted-foreground, #9ca3af); font-size: 10px; }
-  svg text.geo { fill: var(--muted-foreground, #9ca3af); font-size: 9.5px; font-style: italic; opacity: 0.72; }
+  svg text.muted { fill: var(--muted-foreground); font-size: 10px; }
+  svg text.geo { fill: var(--muted-foreground); font-size: 10px; font-style: italic; }
   .tip {
     position: fixed;
     z-index: 9999;
     pointer-events: none;
-    background: var(--popover, #111827);
-    color: var(--popover-foreground, #f9fafb);
-    border: 1px solid var(--border, rgba(128,128,128,0.4));
+    background: var(--popover);
+    color: var(--popover-foreground);
+    border: 1px solid var(--border);
     border-radius: 7px;
     padding: 7px 10px;
-    font-size: 11.5px;
+    font-size: 14px;
     line-height: 1.4;
     box-shadow: 0 6px 20px rgba(0,0,0,0.35);
     max-width: 280px;
@@ -698,45 +746,52 @@ HTML_TEMPLATE = r"""<!doctype html>
   }
   .tip b { font-weight: 600; }
   details.method {
-    background: var(--card, rgba(128,128,128,0.08));
-    border: 1px solid var(--border, rgba(128,128,128,0.24));
-    border-radius: var(--radius, 10px);
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
     padding: 12px 16px;
-    font-size: 12px;
+    font-size: 14px;
   }
   details.method summary {
     cursor: pointer;
     font-weight: 600;
-    color: var(--foreground, #e5e7eb);
+    color: var(--foreground);
   }
   details.method ul {
     margin: 8px 0 2px 18px;
     padding: 0;
-    color: var(--muted-foreground, #9ca3af);
+    color: var(--muted-foreground);
   }
   details.method li { margin: 4px 0; }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="intro">
-    <h1>DART Network Performance — Tranche 1 Overview</h1>
+<header class="intro">
+  <div class="container">
+    <h1>DART weekly performance</h1>
     <div class="sub" id="subtitle"></div>
+    <nav class="section-nav" aria-label="Dashboard sections">
+      <a href="#train-map">Train map</a>
+      <a href="#arrival-delays">Arrival delays</a>
+      <a href="#hourly-heatmap">Hourly heatmap</a>
+      <a href="#station-scorecard">Station scorecard</a>
+    </nav>
   </div>
-
+</header>
+<main class="wrap container">
   <div class="kpis" id="kpis"></div>
 
   <!-- PANEL 1: ANIMATED DAY-IN-THE-LIFE MAP -->
-  <section class="panel">
+  <section class="panel" id="train-map">
     <div class="panel-head">
       <div>
-        <div class="panel-title">1. Animated "Day in the Life" DART Map</div>
-        <div class="panel-sub">Real 2-minute Irish Rail positions coloured by live reported delay; click any train or scrub the timeline</div>
+        <h2 class="panel-title">Train map</h2>
+        <div class="panel-sub">Train positions every two minutes, coloured by reported delay. Select a train or move the time slider.</div>
       </div>
     </div>
     <div class="toolbar">
       <div class="btn-group">
-        <span class="grp-lbl">Day</span>
+        <label class="grp-lbl" for="mapDay">Day</label>
         <select id="mapDay"></select>
       </div>
       <div class="btn-group">
@@ -747,11 +802,11 @@ HTML_TEMPLATE = r"""<!doctype html>
         <button class="btn" data-speed="25">25×</button>
       </div>
       <div class="btn-group">
-        <button class="btn" id="jumpAm">08:30 AM</button>
+        <button class="btn" id="jumpAm">08:30</button>
         <button class="btn" id="jumpPeak">Peak</button>
-        <button class="btn" id="jumpPm">17:30 PM</button>
+        <button class="btn" id="jumpPm">17:30</button>
       </div>
-      <label style="font-size:11.5px;display:inline-flex;align-items:center;gap:5px;color:var(--muted-foreground,#9ca3af);cursor:pointer">
+      <label class="check-control">
         <input type="checkbox" id="showUpcoming"> Upcoming (N)
       </label>
     </div>
@@ -762,7 +817,7 @@ HTML_TEMPLATE = r"""<!doctype html>
           <svg id="liveMapSvg" viewBox="0 0 400 500" style="height:430px" role="img" aria-label="Animated DART corridor map"></svg>
         </div>
         <div class="scrubber-wrap">
-          <input type="range" id="timeSlider" min="0" max="1" value="0">
+          <input type="range" id="timeSlider" aria-label="Time of day" min="0" max="1" value="0">
           <div class="spark-wrap" title="Click anywhere on the delay curve to jump to that time">
             <svg id="sparkSvg" viewBox="0 0 400 56" style="height:56px"></svg>
           </div>
@@ -797,19 +852,19 @@ HTML_TEMPLATE = r"""<!doctype html>
     <div class="legend">
       <span class="leg-item"><i class="swatch dot" style="background:#22c55e"></i>≤ 1m (on time)</span>
       <span class="leg-item"><i class="swatch dot" style="background:#eab308"></i>2–3m</span>
-      <span class="leg-item"><i class="swatch dot" style="background:#f97316"></i>4–10m</span>
-      <span class="leg-item"><i class="swatch dot" style="background:#ef4444"></i>11–20m</span>
+      <span class="leg-item"><i class="swatch dot" style="background:#b7490c"></i>4–10m</span>
+      <span class="leg-item"><i class="swatch dot" style="background:#ce3333"></i>11–20m</span>
       <span class="leg-item"><i class="swatch dot" style="background:#b91c1c"></i>&gt; 20m</span>
       <span class="leg-item">● Southbound · ◆ Northbound</span>
     </div>
   </section>
 
   <!-- PANEL 2: DISTRIBUTIONS & PERCENTILES -->
-  <section class="panel">
+  <section class="panel" id="arrival-delays">
     <div class="panel-head">
       <div>
-        <div class="panel-title">2. Delay Distributions &amp; Percentiles</div>
-        <div class="panel-sub">Stop-level arrival delay vs. timetable (actual − scheduled); filter by direction, branch, and day type</div>
+        <h2 class="panel-title">Arrival delays</h2>
+        <div class="panel-sub">Actual arrival times compared with the timetable.</div>
       </div>
     </div>
     <div class="toolbar">
@@ -832,7 +887,7 @@ HTML_TEMPLATE = r"""<!doctype html>
         <button class="btn" data-val="weekday">Weekdays</button>
         <button class="btn" data-val="weekend">Weekend</button>
       </div>
-      <label style="font-size:11.5px;display:inline-flex;align-items:center;gap:5px;color:var(--muted-foreground,#9ca3af);cursor:pointer">
+      <label class="check-control">
         <input type="checkbox" id="showP99"> Show p99 on hourly chart
       </label>
     </div>
@@ -842,27 +897,27 @@ HTML_TEMPLATE = r"""<!doctype html>
     <div class="dist-stack">
       <div>
         <div class="subchart-title">Arrival Delay Distribution (1-minute bins, −5 to 25+ min)</div>
-        <svg id="histSvg" viewBox="0 0 700 205" style="height:205px"></svg>
+        <div class="chart-scroll"><svg id="histSvg" viewBox="0 0 700 205" style="height:205px"></svg></div>
       </div>
       <div>
         <div class="subchart-title">Hourly Delay Percentiles (06:00–23:00 Dublin time)</div>
         <div class="subchart-note">Outer band: p10–p90 · Inner band: p25–p75 · Solid line: p50 (median) · Dashed: p95 · Toggle p99 above</div>
-        <svg id="fanSvg" viewBox="0 0 700 230" style="height:230px"></svg>
+        <div class="chart-scroll"><svg id="fanSvg" viewBox="0 0 700 230" style="height:230px"></svg></div>
       </div>
       <div>
-        <div class="subchart-title">Daily Percentile Breakdown (Mon 23 PM → Mon 30)</div>
+        <div class="subchart-title">Daily delay percentiles</div>
         <div class="subchart-note">Thick bar: p25–p75 · Dot: p50 median · Whisker: p10–p95 · Diamond: p99</div>
-        <svg id="dailySvg" viewBox="0 0 700 215" style="height:215px"></svg>
+        <div class="chart-scroll"><svg id="dailySvg" viewBox="0 0 700 215" style="height:215px"></svg></div>
       </div>
     </div>
   </section>
 
   <!-- PANEL 3: TIME-OF-DAY x DAY-OF-WEEK HEATMAP -->
-  <section class="panel">
+  <section class="panel" id="hourly-heatmap">
     <div class="panel-head">
       <div>
-        <div class="panel-title">3. Time-of-Day × Day-of-Week Heatmap</div>
-        <div class="panel-sub">Hourly rhythm across the week — spot rush hours, Wed 25's midday collapse, and weekend calm</div>
+        <h2 class="panel-title">Hourly delay heatmap</h2>
+        <div class="panel-sub">Compare delays by date and hour of the day.</div>
       </div>
     </div>
     <div class="toolbar">
@@ -881,16 +936,16 @@ HTML_TEMPLATE = r"""<!doctype html>
         <button class="btn" data-val="1">Northbound</button>
       </div>
     </div>
-    <svg id="heatmapSvg" viewBox="0 0 700 265" style="height:265px"></svg>
+    <div class="chart-scroll"><svg id="heatmapSvg" viewBox="0 0 700 265" style="height:265px"></svg></div>
     <div class="legend" id="hmLegend"></div>
   </section>
 
   <!-- PANEL 4: ON-TIME SCORECARD BY STATION -->
-  <section class="panel">
+  <section class="panel" id="station-scorecard">
     <div class="panel-head">
       <div>
-        <div class="panel-title">4. On-Time Scorecard by Station</div>
-        <div class="panel-sub">Corridor map (dot size &amp; colour = selected metric) paired with Northbound vs. Southbound comparison</div>
+        <h2 class="panel-title">Station scorecard</h2>
+        <div class="panel-sub">Compare northbound and southbound arrivals at each station.</div>
       </div>
     </div>
     <div class="toolbar">
@@ -927,13 +982,13 @@ HTML_TEMPLATE = r"""<!doctype html>
         <svg id="scoreMapSvg" viewBox="0 0 320 560" style="height:560px" role="img" aria-label="Station scorecard geographic map"></svg>
       </div>
       <div>
-        <svg id="dumbbellSvg" viewBox="0 0 430 560" style="height:560px" role="img" aria-label="Northbound versus Southbound delay by station"></svg>
+        <div class="chart-scroll"><svg id="dumbbellSvg" viewBox="0 0 430 560" style="height:560px" role="img" aria-label="Northbound versus Southbound delay by station"></svg></div>
       </div>
     </div>
 
     <div class="legend">
-      <span class="leg-item"><i class="swatch dot" style="background:#38bdf8"></i>Southbound</span>
-      <span class="leg-item"><i class="swatch dot" style="background:#f97316"></i>Northbound</span>
+      <span class="leg-item"><i class="swatch dot" style="background:#00759b"></i>Southbound</span>
+      <span class="leg-item"><i class="swatch dot" style="background:#b7490c"></i>Northbound</span>
       <span class="leg-item">Dot size on map scales with metric value · Weekend engineering split closed Lansdowne–Shankill</span>
     </div>
   </section>
@@ -942,7 +997,7 @@ HTML_TEMPLATE = r"""<!doctype html>
     <summary>Data notes &amp; methodology</summary>
     <ul id="methodList"></ul>
   </details>
-</div>
+</main>
 
 <div class="tip" id="tip"></div>
 
@@ -1028,8 +1083,8 @@ function hideTip() { tipEl.style.display = 'none'; }
 function delayColor(m) {
   if (m <= 1) return '#22c55e';
   if (m <= 3) return '#eab308';
-  if (m <= 10) return '#f97316';
-  if (m <= 20) return '#ef4444';
+  if (m <= 10) return '#b7490c';
+  if (m <= 20) return '#ce3333';
   return '#b91c1c';
 }
 
@@ -1052,9 +1107,13 @@ function rampColor(t) {
   return `rgb(${r},${g},${b})`;
 }
 
-function textOnRgb(t) {
-  // Dark text on bright lime/amber middle band; white on deep green or deep red
-  return (t > 0.16 && t < 0.72) ? '#111827' : '#ffffff';
+function contrastText(rgb) {
+  const channels = rgb.map(value => {
+    const s = value / 255;
+    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  });
+  const luminance = 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+  return luminance > 0.179 ? '#000000' : '#ffffff';
 }
 
 function pct(sorted, p) {
@@ -1119,7 +1178,7 @@ function makeProjector(W, H, pad = 22) {
 function drawBaseMap(svg, W, H, proj, opts = {}) {
   svg.replaceChildren();
   // Sea tint background
-  svg.appendChild(el('rect', { x: 0, y: 0, width: W, height: H, fill: 'rgba(56,189,248,0.08)' }));
+  svg.appendChild(el('rect', { x: 0, y: 0, width: W, height: H, fill: '#d8edf4' }));
   // Landmass polygon (west side of coastline)
   const pts = COAST_LINE.map(([lon, lat]) => proj(lat, lon));
   const polyD = `M 0,0 L ${pts[0][0].toFixed(1)},0 ` +
@@ -1127,8 +1186,8 @@ function drawBaseMap(svg, W, H, proj, opts = {}) {
     ` L ${pts[pts.length - 1][0].toFixed(1)},${H} L 0,${H} Z`;
   svg.appendChild(el('path', {
     d: polyD,
-    fill: 'rgba(148,163,184,0.12)',
-    stroke: 'rgba(148,163,184,0.34)',
+    fill: '#f5f8ee',
+    stroke: '#91b7c1',
     'stroke-width': 1,
   }));
 
@@ -1153,7 +1212,7 @@ function drawBaseMap(svg, W, H, proj, opts = {}) {
     svg.appendChild(el('path', {
       d,
       fill: 'none',
-      stroke: 'var(--muted-foreground, #94a3b8)',
+      stroke: 'var(--muted-foreground)',
       'stroke-width': opts.trackWidth || 2.2,
       'stroke-linecap': 'round',
       'stroke-linejoin': 'round',
@@ -1168,8 +1227,13 @@ function drawBaseMap(svg, W, H, proj, opts = {}) {
 (function initHeader() {
   const allDelays = DATA.arrivals.map(r => r[5] / 10);
   const st = calcStats(allDelays);
+  const dateFormat = new Intl.DateTimeFormat('en-IE', {
+    day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Dublin',
+  });
+  const firstDay = new Date(DATA.meta.days[0]);
+  const lastDay = new Date(DATA.meta.days[DATA.meta.days.length - 1]);
   $('subtitle').textContent =
-    `${DATA.meta.days[0]} to ${DATA.meta.days[DATA.meta.days.length - 1]} · Dublin local time (GMT) · ` +
+    `${dateFormat.formatRange(firstDay, lastDay)} · Dublin local time · ` +
     `${DATA.meta.polls_loaded.toLocaleString()} live polls · ${DATA.meta.journeys_used.toLocaleString()} DART services`;
 
   const kpis = [
@@ -1266,8 +1330,8 @@ function drawBaseMap(svg, W, H, proj, opts = {}) {
         cx: x.toFixed(1),
         cy: y.toFixed(1),
         r: s.major ? 3.2 : 2.1,
-        fill: 'var(--card, #1f2937)',
-        stroke: 'var(--muted-foreground, #9ca3af)',
+        fill: 'var(--card)',
+        stroke: 'var(--muted-foreground)',
         'stroke-width': s.major ? 1.4 : 1,
       });
       c.addEventListener('mousemove', e => showTip(e, `<b>${s.name}</b> (${s.code})<br>${s.zone} · ${s.lat.toFixed(4)}, ${s.lon.toFixed(4)}`));
@@ -1332,7 +1396,7 @@ function drawBaseMap(svg, W, H, proj, opts = {}) {
     sparkSvg.replaceChildren();
     const sw = 400, sh = 56, px0 = 26, px1 = 394, py0 = 6, py1 = 40;
     const maxS = Math.max(20, ...frameSums);
-    sparkSvg.appendChild(el('line', { x1: px0, y1: py1, x2: px1, y2: py1, stroke: 'var(--border, rgba(128,128,128,0.3))' }));
+    sparkSvg.appendChild(el('line', { x1: px0, y1: py1, x2: px1, y2: py1, stroke: 'var(--border)' }));
     sparkSvg.appendChild(el('text', { x: px0 - 3, y: py0 + 6, 'text-anchor': 'end', class: 'muted', style: 'font-size:8.5px' }, `${maxS}m`));
     sparkSvg.appendChild(el('text', { x: px0 - 3, y: py1, 'text-anchor': 'end', class: 'muted', style: 'font-size:8.5px' }, '0'));
 
@@ -1348,7 +1412,7 @@ function drawBaseMap(svg, W, H, proj, opts = {}) {
       });
       dArea += `L ${px1},${py1} Z`;
       sparkSvg.appendChild(el('path', { d: dArea, fill: 'rgba(249,115,22,0.22)' }));
-      sparkSvg.appendChild(el('path', { d: dLine, fill: 'none', stroke: '#f97316', 'stroke-width': 1.4 }));
+      sparkSvg.appendChild(el('path', { d: dLine, fill: 'none', stroke: '#b7490c', 'stroke-width': 1.4 }));
 
       // Hour ticks
       const ticks = [0, 0.25, 0.5, 0.75, 1];
@@ -1366,7 +1430,7 @@ function drawBaseMap(svg, W, H, proj, opts = {}) {
 
       sparkCursor = el('line', {
         x1: xOf(frameIdx), y1: py0, x2: xOf(frameIdx), y2: py1,
-        stroke: 'var(--primary, #3b82f6)', 'stroke-width': 2,
+        stroke: 'var(--primary)', 'stroke-width': 2,
       });
       sparkSvg.appendChild(sparkCursor);
     }
@@ -1400,7 +1464,7 @@ function drawBaseMap(svg, W, H, proj, opts = {}) {
     box.innerHTML = `
       <div class="ti-head">
         <span>${code} · ${dir}</span>
-        <span class="badge" style="background:${badgeCol}">${badgeTxt}</span>
+        <span class="badge" style="background:${badgeCol};color:${running && delay <= 3 ? '#000' : '#fff'}">${badgeTxt}</span>
       </div>
       <div style="font-weight:500;margin-bottom:2px">${route}</div>
       <div class="ti-sub">${note}</div>
@@ -1482,7 +1546,7 @@ function drawBaseMap(svg, W, H, proj, opts = {}) {
     $('trainListHead').textContent = `Running trains (${sortedRun.length}) — click to pin`;
     const rowsEl = $('trainRows');
     if (!sortedRun.length) {
-      rowsEl.innerHTML = '<div style="padding:10px;font-size:11.5px;color:var(--muted-foreground,#9ca3af)">No running DART services at this time.</div>';
+      rowsEl.innerHTML = '<div style="padding:10px;font-size:11.5px;color:var(--muted-foreground)">No running DART services at this time.</div>';
     } else {
       rowsEl.innerHTML = sortedRun.map(tr => {
         const code = DATA.map.codes[tr[0]];
@@ -1493,7 +1557,7 @@ function drawBaseMap(svg, W, H, proj, opts = {}) {
         return `<div class="${cls}" data-code="${code}">
           <span class="tcode">${dir} ${code}</span>
           <span class="troute" title="${route}">${route}</span>
-          <span class="badge" style="background:${delayColor(delay)}">${delay > 0 ? '+' + delay + 'm' : delay + 'm'}</span>
+          <span class="badge" style="background:${delayColor(delay)};color:${delay <= 3 ? '#000' : '#fff'}">${delay > 0 ? '+' + delay + 'm' : delay + 'm'}</span>
         </div>`;
       }).join('');
       rowsEl.querySelectorAll('.train-row').forEach((rowEl, idx) => {
@@ -1638,7 +1702,7 @@ function drawBaseMap(svg, W, H, proj, opts = {}) {
     for (let j = 0; j <= 4; j++) {
       const c = Math.round(maxC * j / 4);
       const y = y1 - (y1 - y0) * j / 4;
-      svg.appendChild(el('line', { x1: x0, y1: y, x2: x1, y2: y, stroke: 'var(--border, rgba(128,128,128,0.22))' }));
+      svg.appendChild(el('line', { x1: x0, y1: y, x2: x1, y2: y, stroke: 'var(--border)' }));
       svg.appendChild(el('text', { x: x0 - 6, y: y + 3.5, 'text-anchor': 'end', class: 'muted' }, c.toLocaleString()));
     }
 
@@ -1673,10 +1737,10 @@ function drawBaseMap(svg, W, H, proj, opts = {}) {
     // Reference lines: p50, Mean, p90, p95
     const xOfVal = v => x0 + (Math.max(minBin, Math.min(maxBin + 0.8, v)) - minBin) * bw;
     const markers = [
-      { v: st.p50, lbl: `p50 ${st.p50.toFixed(1)}m`, col: '#38bdf8', dy: 0 },
-      { v: st.mean, lbl: `Mean ${st.mean.toFixed(1)}m`, col: '#a78bfa', dy: 12 },
-      { v: st.p90, lbl: `p90 ${st.p90.toFixed(1)}m`, col: '#f59e0b', dy: 0 },
-      { v: st.p95, lbl: `p95 ${st.p95.toFixed(1)}m`, col: '#ef4444', dy: 12 },
+      { v: st.p50, lbl: `p50 ${st.p50.toFixed(1)}m`, col: '#00759b', dy: 0 },
+      { v: st.mean, lbl: `Mean ${st.mean.toFixed(1)}m`, col: '#6840ad', dy: 12 },
+      { v: st.p90, lbl: `p90 ${st.p90.toFixed(1)}m`, col: '#8a5700', dy: 0 },
+      { v: st.p95, lbl: `p95 ${st.p95.toFixed(1)}m`, col: '#ce3333', dy: 12 },
     ];
     markers.forEach(m => {
       const mx = xOfVal(m.v);
@@ -1719,7 +1783,7 @@ function drawBaseMap(svg, W, H, proj, opts = {}) {
     const yStep = Math.max(5, Math.ceil((yMax / 4) / 5) * 5);
     for (let v = 0; v <= yMax; v += yStep) {
       const y = yOf(v);
-      svg.appendChild(el('line', { x1: x0, y1: y, x2: x1, y2: y, stroke: v === 0 ? 'var(--muted-foreground,#94a3b8)' : 'var(--border, rgba(128,128,128,0.2))', 'stroke-dasharray': v === 0 ? '3 3' : '' }));
+      svg.appendChild(el('line', { x1: x0, y1: y, x2: x1, y2: y, stroke: v === 0 ? 'var(--muted-foreground)' : 'var(--border)', 'stroke-dasharray': v === 0 ? '3 3' : '' }));
       svg.appendChild(el('text', { x: x0 - 6, y: y + 3.5, 'text-anchor': 'end', class: 'muted' }, `${v}m`));
     }
 
@@ -1738,10 +1802,10 @@ function drawBaseMap(svg, W, H, proj, opts = {}) {
     svg.appendChild(el('path', { d: bandPath('p10', 'p90'), fill: 'rgba(56,189,248,0.14)' }));
     svg.appendChild(el('path', { d: bandPath('p25', 'p75'), fill: 'rgba(56,189,248,0.28)' }));
     if (showP99) {
-      svg.appendChild(el('path', { d: linePath('p99'), fill: 'none', stroke: '#ef4444', 'stroke-width': 1.3, 'stroke-dasharray': '2 3', opacity: 0.85 }));
+      svg.appendChild(el('path', { d: linePath('p99'), fill: 'none', stroke: '#ce3333', 'stroke-width': 1.3, 'stroke-dasharray': '2 3', opacity: 0.85 }));
     }
-    svg.appendChild(el('path', { d: linePath('p95'), fill: 'none', stroke: '#f97316', 'stroke-width': 1.8, 'stroke-dasharray': '5 3' }));
-    svg.appendChild(el('path', { d: linePath('p50'), fill: 'none', stroke: '#38bdf8', 'stroke-width': 2.4 }));
+    svg.appendChild(el('path', { d: linePath('p95'), fill: 'none', stroke: '#b7490c', 'stroke-width': 1.8, 'stroke-dasharray': '5 3' }));
+    svg.appendChild(el('path', { d: linePath('p50'), fill: 'none', stroke: '#00759b', 'stroke-width': 2.4 }));
 
     // Hour labels + interactive hover columns
     const colW = (x1 - x0) / 17;
@@ -1752,7 +1816,7 @@ function drawBaseMap(svg, W, H, proj, opts = {}) {
       }
       const p = pts[h - 6];
       if (p.st && p.st.n >= 5) {
-        svg.appendChild(el('circle', { cx: x.toFixed(1), cy: yOf(p.st.p50).toFixed(1), r: 3, fill: '#38bdf8' }));
+        svg.appendChild(el('circle', { cx: x.toFixed(1), cy: yOf(p.st.p50).toFixed(1), r: 3, fill: '#00759b' }));
         const hit = el('rect', {
           x: (x - colW / 2).toFixed(1), y: y0, width: colW.toFixed(1), height: y1 - y0,
           fill: 'transparent', style: 'cursor:crosshair',
@@ -1789,7 +1853,7 @@ function drawBaseMap(svg, W, H, proj, opts = {}) {
     const xStep = Math.max(5, Math.ceil((xMax / 5) / 5) * 5);
     for (let v = 0; v <= xMax; v += xStep) {
       const x = xOf(v);
-      svg.appendChild(el('line', { x1: x, y1: y0, x2: x, y2: y1, stroke: v === 0 ? 'var(--muted-foreground,#94a3b8)' : 'var(--border, rgba(128,128,128,0.2))', 'stroke-dasharray': v === 0 ? '3 3' : '' }));
+      svg.appendChild(el('line', { x1: x, y1: y0, x2: x, y2: y1, stroke: v === 0 ? 'var(--muted-foreground)' : 'var(--border)', 'stroke-dasharray': v === 0 ? '3 3' : '' }));
       svg.appendChild(el('text', { x: x.toFixed(1), y: y1 + 15, 'text-anchor': 'middle', class: 'muted' }, `${v}m`));
     }
 
@@ -1804,7 +1868,7 @@ function drawBaseMap(svg, W, H, proj, opts = {}) {
       // Whisker p10 -> p95
       svg.appendChild(el('line', {
         x1: xOf(s.p10).toFixed(1), y1: cy, x2: xOf(s.p95).toFixed(1), y2: cy,
-        stroke: 'var(--muted-foreground, #94a3b8)', 'stroke-width': 1.6,
+        stroke: 'var(--muted-foreground)', 'stroke-width': 1.6,
       }));
       // p25 -> p75 box
       const bx1 = xOf(s.p25), bx2 = xOf(s.p75);
@@ -1819,7 +1883,7 @@ function drawBaseMap(svg, W, H, proj, opts = {}) {
       const px = xOf(s.p99);
       svg.appendChild(el('path', {
         d: `M ${px},${cy - 4} L ${px + 4},${cy} L ${px},${cy + 4} L ${px - 4},${cy} Z`,
-        fill: '#ef4444',
+        fill: '#ce3333',
       }));
       svg.appendChild(el('text', { x: x1 + 14, y: cy + 3.5, class: 'muted' }, `p50 ${s.p50.toFixed(1)}m`));
 
@@ -1907,7 +1971,7 @@ function drawBaseMap(svg, W, H, proj, opts = {}) {
           svg.appendChild(el('rect', {
             x: (x + 1.5).toFixed(1), y: (y + 1.5).toFixed(1),
             width: (cw - 3).toFixed(1), height: (ch - 3).toFixed(1),
-            rx: 3, fill: 'var(--secondary, rgba(128,128,128,0.12))', opacity: 0.45,
+            rx: 3, fill: 'var(--secondary)', opacity: 0.45,
           }));
           return;
         }
@@ -1924,7 +1988,7 @@ function drawBaseMap(svg, W, H, proj, opts = {}) {
           x: (x + cw / 2).toFixed(1),
           y: (y + ch / 2 + 3.5).toFixed(1),
           'text-anchor': 'middle',
-          style: `fill:${textOnRgb(t)};font-size:9.5px;font-weight:600;pointer-events:none`,
+          style: `fill:${contrastText(fill.match(/\d+/g).map(Number))};font-size:9.5px;font-weight:600;pointer-events:none`,
         }, cfg.fmt(v));
 
         rect.addEventListener('mousemove', e => showTip(e,
@@ -1943,7 +2007,7 @@ function drawBaseMap(svg, W, H, proj, opts = {}) {
 
     // Scale legend
     const steps = [0, 0.25, 0.5, 0.75, 1];
-    $('hmLegend').innerHTML = `<span style="font-weight:600;color:var(--foreground,#e5e7eb)">${cfg.label}:</span>` +
+    $('hmLegend').innerHTML = `<span style="font-weight:600;color:var(--foreground)">${cfg.label}:</span>` +
       steps.map(t => `<span class="leg-item"><i class="swatch" style="background:${rampColor(t)}"></i>${cfg.fmt(t * cfg.cap)}${t === 1 ? '+' : ''}</span>`).join('');
   }
 
@@ -2019,7 +2083,7 @@ function drawBaseMap(svg, W, H, proj, opts = {}) {
     const fmtSide = (lbl, col, s) => s
       ? `<span style="color:${col};font-weight:600">${lbl}:</span> Mean <b>${s.mean.toFixed(1)}m</b> · Med ${s.p50.toFixed(1)}m · p95 ${s.p95.toFixed(1)}m · &gt;3m <b>${s.pct3.toFixed(0)}%</b> (n=${s.n})`
       : `<span style="color:${col};font-weight:600">${lbl}:</span> no arrivals`;
-    elR.innerHTML = `<b>${row.station.name}</b> (${row.station.zone}) · ${fmtSide('SB', '#38bdf8', row.sb)} · ${fmtSide('NB', '#f97316', row.nb)}`;
+    elR.innerHTML = `<b>${row.station.name}</b> (${row.station.zone}) · ${fmtSide('SB', '#00759b', row.sb)} · ${fmtSide('NB', '#b7490c', row.nb)}`;
   }
 
   function setHover(idx) {
@@ -2072,7 +2136,7 @@ function drawBaseMap(svg, W, H, proj, opts = {}) {
       if (v === null) {
         const c = el('circle', {
           cx: x.toFixed(1), cy: y.toFixed(1), r: 3,
-          fill: 'none', stroke: 'var(--muted-foreground,#94a3b8)', 'stroke-dasharray': '2 2',
+          fill: 'none', stroke: 'var(--muted-foreground)', 'stroke-dasharray': '2 2',
           class: 'st-map-dot', 'data-idx': i,
         });
         c.addEventListener('mouseenter', () => setHover(i));
@@ -2114,7 +2178,7 @@ function drawBaseMap(svg, W, H, proj, opts = {}) {
     for (let j = 0; j <= 4; j++) {
       const v = xMax * j / 4;
       const x = xOf(v);
-      dbSvg.appendChild(el('line', { x1: x, y1: y0, x2: x, y2: y1, stroke: 'var(--border, rgba(128,128,128,0.2))' }));
+      dbSvg.appendChild(el('line', { x1: x, y1: y0, x2: x, y2: y1, stroke: 'var(--border)' }));
       dbSvg.appendChild(el('text', { x: x.toFixed(1), y: y0 - 6, 'text-anchor': 'middle', class: 'muted' }, state.metric.startsWith('pct') ? `${Math.round(v)}%` : `${v.toFixed(0)}m`));
     }
 
@@ -2129,7 +2193,7 @@ function drawBaseMap(svg, W, H, proj, opts = {}) {
 
       // Subtle zone divider before Howth branch & before Trunk
       if (row.station.code === 'HOWTH' || row.station.code === 'HWTHJ') {
-        dbSvg.appendChild(el('line', { x1: 6, y1: (y0 + i * rowH).toFixed(1), x2: x1, y2: (y0 + i * rowH).toFixed(1), stroke: 'var(--border, rgba(128,128,128,0.35))', 'stroke-dasharray': '2 3' }));
+        dbSvg.appendChild(el('line', { x1: 6, y1: (y0 + i * rowH).toFixed(1), x2: x1, y2: (y0 + i * rowH).toFixed(1), stroke: 'var(--border)', 'stroke-dasharray': '2 3' }));
       }
 
       dbSvg.appendChild(el('text', {
@@ -2143,21 +2207,21 @@ function drawBaseMap(svg, W, H, proj, opts = {}) {
         dbSvg.appendChild(el('line', {
           x1: xOf(vsb).toFixed(1), y1: cy.toFixed(1),
           x2: xOf(vnb).toFixed(1), y2: cy.toFixed(1),
-          stroke: 'var(--muted-foreground, #94a3b8)', 'stroke-width': 2, opacity: 0.65,
+          stroke: 'var(--muted-foreground)', 'stroke-width': 2, opacity: 0.65,
           style: 'pointer-events:none',
         }));
       }
       if (vsb !== null) {
         dbSvg.appendChild(el('circle', {
           cx: xOf(vsb).toFixed(1), cy: cy.toFixed(1), r: 4.2,
-          fill: '#38bdf8', stroke: 'rgba(15,23,42,0.75)', 'stroke-width': 0.9,
+          fill: '#00759b', stroke: 'rgba(15,23,42,0.75)', 'stroke-width': 0.9,
           style: 'pointer-events:none',
         }));
       }
       if (vnb !== null) {
         dbSvg.appendChild(el('circle', {
           cx: xOf(vnb).toFixed(1), cy: cy.toFixed(1), r: 4.2,
-          fill: '#f97316', stroke: 'rgba(15,23,42,0.75)', 'stroke-width': 0.9,
+          fill: '#b7490c', stroke: 'rgba(15,23,42,0.75)', 'stroke-width': 0.9,
           style: 'pointer-events:none',
         }));
       }
