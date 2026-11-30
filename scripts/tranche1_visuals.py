@@ -832,6 +832,9 @@ HTML_TEMPLATE = r"""<!doctype html>
         <button class="btn" data-val="weekday">Weekdays</button>
         <button class="btn" data-val="weekend">Weekend</button>
       </div>
+      <label style="font-size:11.5px;display:inline-flex;align-items:center;gap:5px;color:var(--muted-foreground,#9ca3af);cursor:pointer">
+        <input type="checkbox" id="showP99"> Show p99 on hourly chart
+      </label>
     </div>
 
     <div class="stat-strip" id="distStats"></div>
@@ -843,7 +846,7 @@ HTML_TEMPLATE = r"""<!doctype html>
       </div>
       <div>
         <div class="subchart-title">Hourly Delay Percentiles (06:00–23:00 Dublin time)</div>
-        <div class="subchart-note">Outer band: p10–p90 · Inner band: p25–p75 · Solid line: p50 (median) · Dashed: p95 · Dotted: p99 (capped at y-axis)</div>
+        <div class="subchart-note">Outer band: p10–p90 · Inner band: p25–p75 · Solid line: p50 (median) · Dashed: p95 · Toggle p99 above</div>
         <svg id="fanSvg" viewBox="0 0 700 230" style="height:230px"></svg>
       </div>
       <div>
@@ -921,10 +924,10 @@ HTML_TEMPLATE = r"""<!doctype html>
 
     <div class="scorecard-grid">
       <div class="map-stage">
-        <svg id="scoreMapSvg" viewBox="0 0 320 520" style="height:520px" role="img" aria-label="Station scorecard geographic map"></svg>
+        <svg id="scoreMapSvg" viewBox="0 0 320 560" style="height:560px" role="img" aria-label="Station scorecard geographic map"></svg>
       </div>
       <div>
-        <svg id="dumbbellSvg" viewBox="0 0 430 610" style="height:610px" role="img" aria-label="Northbound versus Southbound delay by station"></svg>
+        <svg id="dumbbellSvg" viewBox="0 0 430 560" style="height:560px" role="img" aria-label="Northbound versus Southbound delay by station"></svg>
       </div>
     </div>
 
@@ -1131,9 +1134,9 @@ function drawBaseMap(svg, W, H, proj, opts = {}) {
 
   // Geographic labels
   const labels = [
-    [53.345, -6.088, 'Dublin Bay'],
-    [53.376, -6.058, 'Howth Hd'],
-    [53.240, -6.052, 'Irish Sea'],
+    [53.344, -6.092, 'Dublin Bay'],
+    [53.370, -6.058, 'Howth Hd'],
+    [53.240, -6.050, 'Irish Sea'],
   ];
   labels.forEach(([lat, lon, txt]) => {
     const [x, y] = proj(lat, lon);
@@ -1247,15 +1250,15 @@ function drawBaseMap(svg, W, H, proj, opts = {}) {
       MHIDE: [-8, -2, 'end'],
       HOWTH: [0, -9, 'middle'],
       HWTHJ: [-8, -5, 'end'],
-      CTARF: [-8, -2, 'end'],
-      CNLLY: [-8, 3, 'end'],
-      PERSE: [-8, 6, 'end'],
-      GCDK:  [8, -2, 'start'],
-      BROCK: [-8, 4, 'end'],
-      DLERY: [8, 3, 'start'],
-      DLKEY: [8, 3, 'start'],
-      BRAY:  [-8, 4, 'end'],
-      GSTNS: [-8, 4, 'end'],
+      CTARF: [-8, -4, 'end'],
+      CNLLY: [-10, -1, 'end'],
+      PERSE: [-10, 10, 'end'],
+      GCDK:  [10, 1, 'start'],
+      BROCK: [-9, 5, 'end'],
+      DLERY: [9, 3, 'start'],
+      DLKEY: [9, 3, 'start'],
+      BRAY:  [-9, 4, 'end'],
+      GSTNS: [-9, 4, 'end'],
     };
     DATA.stations.forEach(s => {
       const [x, y] = proj(s.lat, s.lon);
@@ -1573,6 +1576,7 @@ function drawBaseMap(svg, W, H, proj, opts = {}) {
   bindGroup('distDirBtns', 'dir');
   bindGroup('distBranchBtns', 'branch');
   bindGroup('distDayTypeBtns', 'dayType');
+  $('showP99').addEventListener('change', render);
 
   function filtered() {
     return DATA.arrivals.filter(r => {
@@ -1703,16 +1707,17 @@ function drawBaseMap(svg, W, H, proj, opts = {}) {
     const valid = pts.filter(p => p.st && p.st.n >= 5);
     if (!valid.length) return;
 
-    // Cap yMax nicely so extreme p99 doesn't crush p50/p75; show cap annotation if exceeded
-    const rawMaxP95 = Math.max(10, ...valid.map(p => p.st.p95));
-    const yMax = Math.ceil(Math.max(15, rawMaxP95 * 1.18) / 5) * 5;
+    const showP99 = $('showP99').checked;
+    const rawMax = Math.max(10, ...valid.map(p => showP99 ? p.st.p99 : p.st.p95));
+    const yMax = Math.ceil(Math.max(15, rawMax * 1.12) / 5) * 5;
     const yMin = -2;
 
     const xOf = h => x0 + ((h - 6) / 17) * (x1 - x0);
     const yOf = v => y1 - ((Math.max(yMin, Math.min(yMax, v)) - yMin) / (yMax - yMin)) * (y1 - y0);
 
     // Grid
-    for (let v = 0; v <= yMax; v += Math.max(5, Math.round(yMax / 4 / 5) * 5)) {
+    const yStep = Math.max(5, Math.ceil((yMax / 4) / 5) * 5);
+    for (let v = 0; v <= yMax; v += yStep) {
       const y = yOf(v);
       svg.appendChild(el('line', { x1: x0, y1: y, x2: x1, y2: y, stroke: v === 0 ? 'var(--muted-foreground,#94a3b8)' : 'var(--border, rgba(128,128,128,0.2))', 'stroke-dasharray': v === 0 ? '3 3' : '' }));
       svg.appendChild(el('text', { x: x0 - 6, y: y + 3.5, 'text-anchor': 'end', class: 'muted' }, `${v}m`));
@@ -1732,7 +1737,9 @@ function drawBaseMap(svg, W, H, proj, opts = {}) {
 
     svg.appendChild(el('path', { d: bandPath('p10', 'p90'), fill: 'rgba(56,189,248,0.14)' }));
     svg.appendChild(el('path', { d: bandPath('p25', 'p75'), fill: 'rgba(56,189,248,0.28)' }));
-    svg.appendChild(el('path', { d: linePath('p99'), fill: 'none', stroke: '#ef4444', 'stroke-width': 1.2, 'stroke-dasharray': '2 3', opacity: 0.75 }));
+    if (showP99) {
+      svg.appendChild(el('path', { d: linePath('p99'), fill: 'none', stroke: '#ef4444', 'stroke-width': 1.3, 'stroke-dasharray': '2 3', opacity: 0.85 }));
+    }
     svg.appendChild(el('path', { d: linePath('p95'), fill: 'none', stroke: '#f97316', 'stroke-width': 1.8, 'stroke-dasharray': '5 3' }));
     svg.appendChild(el('path', { d: linePath('p50'), fill: 'none', stroke: '#38bdf8', 'stroke-width': 2.4 }));
 
@@ -1766,7 +1773,7 @@ function drawBaseMap(svg, W, H, proj, opts = {}) {
   function drawDailyRanges(rows) {
     const svg = $('dailySvg');
     svg.replaceChildren();
-    const W = 700, H = 215, x0 = 96, x1 = 640, y0 = 10, y1 = 186;
+    const W = 700, H = 215, x0 = 96, x1 = 622, y0 = 10, y1 = 186;
     const byD = DATA.meta.days.map((d, di) => ({
       day: d,
       label: DAY_LABELS[d] || d,
@@ -1774,12 +1781,13 @@ function drawBaseMap(svg, W, H, proj, opts = {}) {
     }));
     const valid = byD.filter(d => d.st);
     if (!valid.length) return;
-    const xMax = Math.ceil(Math.max(20, ...valid.map(d => Math.min(80, d.st.p99))) / 5) * 5;
+    const xMax = Math.ceil(Math.max(20, ...valid.map(d => Math.min(90, d.st.p99 * 1.05))) / 5) * 5;
     const xMin = -3;
     const xOf = v => x0 + ((Math.max(xMin, Math.min(xMax, v)) - xMin) / (xMax - xMin)) * (x1 - x0);
     const rowH = (y1 - y0) / byD.length;
 
-    for (let v = 0; v <= xMax; v += Math.max(5, Math.round(xMax / 5 / 5) * 5)) {
+    const xStep = Math.max(5, Math.ceil((xMax / 5) / 5) * 5);
+    for (let v = 0; v <= xMax; v += xStep) {
       const x = xOf(v);
       svg.appendChild(el('line', { x1: x, y1: y0, x2: x, y2: y1, stroke: v === 0 ? 'var(--muted-foreground,#94a3b8)' : 'var(--border, rgba(128,128,128,0.2))', 'stroke-dasharray': v === 0 ? '3 3' : '' }));
       svg.appendChild(el('text', { x: x.toFixed(1), y: y1 + 15, 'text-anchor': 'middle', class: 'muted' }, `${v}m`));
@@ -1813,9 +1821,9 @@ function drawBaseMap(svg, W, H, proj, opts = {}) {
         d: `M ${px},${cy - 4} L ${px + 4},${cy} L ${px},${cy + 4} L ${px - 4},${cy} Z`,
         fill: '#ef4444',
       }));
-      svg.appendChild(el('text', { x: x1 + 8, y: cy + 3.5, class: 'muted' }, `p50 ${s.p50.toFixed(1)}m`));
+      svg.appendChild(el('text', { x: x1 + 14, y: cy + 3.5, class: 'muted' }, `p50 ${s.p50.toFixed(1)}m`));
 
-      const hit = el('rect', { x: x0, y: cy - rowH / 2, width: x1 - x0 + 56, height: rowH, fill: 'transparent', style: 'cursor:pointer' });
+      const hit = el('rect', { x: x0, y: cy - rowH / 2, width: x1 - x0 + 72, height: rowH, fill: 'transparent', style: 'cursor:pointer' });
       hit.addEventListener('mousemove', e => showTip(e,
         `<b>${d.label} (${d.day})</b> · n=${s.n.toLocaleString()}<br>` +
         `p50: <b>${s.p50.toFixed(1)}m</b> · Mean: ${s.mean.toFixed(2)}m<br>` +
@@ -2034,8 +2042,8 @@ function drawBaseMap(svg, W, H, proj, opts = {}) {
 
     // 1. Geographic Scorecard Map
     const mapSvg = $('scoreMapSvg');
-    const MW = 320, MH = 520;
-    const proj = makeProjector(MW, MH, 24);
+    const MW = 320, MH = 560;
+    const proj = makeProjector(MW, MH, 26);
     drawBaseMap(mapSvg, MW, MH, proj, { trackWidth: 2, trackOpacity: 0.45 });
 
     const mapVals = stationStats.map(r => {
@@ -2046,16 +2054,16 @@ function drawBaseMap(svg, W, H, proj, opts = {}) {
     const maxV = Math.max(cfg.cap * 0.4, ...(nonNull.length ? nonNull : [1]));
 
     const majorOffsets = {
-      MHIDE: [-10, 3, 'end'],
-      HOWTH: [0, -11, 'middle'],
-      HWTHJ: [-10, -4, 'end'],
-      CNLLY: [-10, 3, 'end'],
-      GCDK:  [10, 0, 'start'],
-      BROCK: [-10, 4, 'end'],
-      DLERY: [10, 3, 'start'],
-      DLKEY: [10, 3, 'start'],
-      BRAY:  [-10, 4, 'end'],
-      GSTNS: [-10, 4, 'end'],
+      MHIDE: [-12, 3, 'end'],
+      HOWTH: [0, -13, 'middle'],
+      HWTHJ: [-12, -5, 'end'],
+      CNLLY: [13, -6, 'start'],
+      GCDK:  [13, 2, 'start'],
+      BROCK: [-12, 6, 'end'],
+      DLERY: [13, 3, 'start'],
+      DLKEY: [13, 3, 'start'],
+      BRAY:  [-12, 4, 'end'],
+      GSTNS: [-12, 4, 'end'],
     };
 
     stationStats.forEach((row, i) => {
@@ -2096,7 +2104,7 @@ function drawBaseMap(svg, W, H, proj, opts = {}) {
     // 2. Dumbbell Comparison Chart (Southbound vs Northbound)
     const dbSvg = $('dumbbellSvg');
     dbSvg.replaceChildren();
-    const DW = 430, DH = 610, x0 = 104, x1 = 414, y0 = 20, y1 = 582;
+    const DW = 430, DH = 560, x0 = 104, x1 = 414, y0 = 20, y1 = 532;
     const allSideVals = stationStats.flatMap(r => [r.sb ? cfg.val(r.sb) : null, r.nb ? cfg.val(r.nb) : null]).filter(v => v !== null);
     const xMax = Math.max(5, Math.ceil(Math.max(...(allSideVals.length ? allSideVals : [10])) * 1.1 / 5) * 5);
     const xOf = v => x0 + (Math.max(0, Math.min(xMax, v)) / xMax) * (x1 - x0);
