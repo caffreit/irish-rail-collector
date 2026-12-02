@@ -38,7 +38,7 @@ def execute(s3,ddb,date,context):
                     if any(service_key(r)!=(t['code'],t['date']) for r in rows):raise ValueError('Unexpected service identity')
                 except Exception as exc:meta['parse_error']=type(exc).__name__;rows=[]
             live=optional_json(s3,bucket,prefix+'/service-evidence/'+t['date']+'/'+t['code']+'.json')
-            put_json(s3,bucket,key,{'code':t['code'],'service_date':t['date'],'reporting_date':date,'backfill':True,**project(rows,meta,live)})
+            put_json(s3,bucket,key,{'code':t['code'],'service_date':t['date'],'service_group':(live or {}).get('service_group','dart'),'reporting_date':date,'backfill':True,**project(rows,meta,live)})
             if not rows or meta.get('error') or meta.get('parse_error'):failures.append(ident)
             else:completed+=1
             time.sleep(.25)

@@ -54,6 +54,14 @@
     },
     "ReportEndIso": {
       "Type": "String"
+    },
+    "ExpandedCollection": {
+      "Type": "String",
+      "AllowedValues": [
+        "true",
+        "false"
+      ],
+      "Default": "false"
     }
   },
   "Conditions": {
@@ -269,6 +277,9 @@
             },
             "NTA_ENABLED": {
               "Ref": "EnableNta"
+            },
+            "EXPANDED_COLLECTION": {
+              "Ref": "ExpandedCollection"
             }
           }
         }
@@ -622,6 +633,9 @@
             "NTA_ENABLED": {
               "Ref": "EnableNta"
             },
+            "EXPANDED_COLLECTION": {
+              "Ref": "ExpandedCollection"
+            },
             "WORKER_FUNCTION": {
               "Ref": "Worker"
             },
@@ -779,6 +793,9 @@
             },
             "NTA_ENABLED": {
               "Ref": "EnableNta"
+            },
+            "EXPANDED_COLLECTION": {
+              "Ref": "ExpandedCollection"
             },
             "WORKER_FUNCTION": {
               "Ref": "Worker"
