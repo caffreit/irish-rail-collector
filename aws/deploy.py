@@ -15,7 +15,7 @@ def prepare(directory):
     package=directory/'collector.zip'
     with zipfile.ZipFile(package,'w',zipfile.ZIP_DEFLATED) as z:
         for name in ['dart_trial.py','gtfs_timetables.py','nta_comparison.py','docs/dart-api-sample.json']:z.write(ROOT/name,name)
-        for name in ['__init__.py','handler.py','evidence.py','report_core.py','daily_report.py','settlement.py']:z.write(ROOT/'aws'/name,'aws/'+name)
+        for name in ['__init__.py','handler.py','service_scope.py','evidence.py','report_core.py','daily_report.py','settlement.py']:z.write(ROOT/'aws'/name,'aws/'+name)
     path=directory/'template.json';path.write_text(json.dumps(template(),indent=2))
     return package,path
 

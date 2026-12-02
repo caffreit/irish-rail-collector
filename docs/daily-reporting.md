@@ -1,5 +1,13 @@
 # Weekly collection and daily reporting
 
+## Expanded corridor collection
+
+A new run started with `aws/start_week.py --apply` uses the all-trains feed and a new `weeks/corridor-week-…` archive prefix. It follows DART, Enterprise and Sligo, as well as northern Commuter trains from Dundalk and Drogheda and other Commuter services that use the DART corridor. Movement responses cover the full journey, including timing points and stops outside the DART corridor. For example, a Dundalk train terminating at Grand Canal Dock is followed past Pearse.
+
+The worker archives the complete running-list response and uses the dated timetable, station boards and live endpoint names to select trains for movement polling. The DART running list remains an independent discovery source. Each service evidence record carries a `service_group`, and the next-day job rechecks the movement records saved for those groups. The daily timetable coverage figures still measure DART departures.
+
+## Original November test week
+
 The Irish Rail-only week started on **23 November 2026 at 20:48 Dublin time**. New journey discovery stops on **30 November at 20:48**. Final movement polling stops at **22:48** that evening. All times below use Europe/Dublin.
 
 The existing CloudFormation stack `dart-comparison-20261121205725` now runs this week. The completed comparison archive remains intact. The new run uses a separate prefix, `weeks/dart-week-20261123T204622Z`, and separate DynamoDB state and leases. NTA requests are disabled and its secret is no longer permitted by the worker IAM policy.

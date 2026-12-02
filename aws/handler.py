@@ -1,4 +1,4 @@
-"""Bounded AWS DART/NTA comparison. S3 raw archive + DynamoDB leases and state."""
+"""Bounded AWS rail collection with an S3 archive and DynamoDB leases."""
 import datetime as dt,gzip,hashlib,json,os,time,urllib.error,urllib.parse,urllib.request,uuid
 from zoneinfo import ZoneInfo
 from pathlib import Path
@@ -6,6 +6,7 @@ from dart_trial import BASE,STATIONS,parse_rows,service_key,in_corridor
 from gtfs_timetables import archive_feed
 from nta_comparison import URL,analyse_feed
 from aws.evidence import optional_json,project
+from aws.service_scope import classify_services,expanded_collection
 
 # boto3 is provided by the Lambda Python runtime. Import lazily for local testing.
 def clients():
@@ -87,27 +88,38 @@ def execute(s3,ddb,secrets,context):
                 except (ValueError,KeyError,TypeError):meta['parse_error']='Invalid or changed NTA response schema'
         def enough():return context.get_remaining_time_in_millis()>25000 and time.time()<tail
         def ir(method,**params):
-            meta,raw=archive_request(s3,bucket,prefix,'irishrail',BASE+method+'?'+urllib.parse.urlencode(params));results.append(meta)
+            url=BASE+method+('?' + urllib.parse.urlencode(params) if params else '')
+            meta,raw=archive_request(s3,bucket,prefix,'irishrail',url);results.append(meta)
             if raw is None or meta['error']:return []
             try:
                 parsed=parse_rows(raw);meta['row_count']=len(parsed);return parsed
             except Exception as exc:
                 meta['parse_error']=type(exc).__name__;return []
-        def discover(row,active=False):
+        def discover(row,active=False,group='dart'):
             code,date=service_key(row);key=code+'|'+date;s=state['services'].setdefault(key,{'code':code,'date':date,'first_seen':time.time(),'last_movement':0,'scope':'unresolved'})
+            s['service_group']=group
             s['last_seen']=time.time()
             if active:s['last_active']=time.time()
             if row.get('trainstatus')=='R':s['last_running']=time.time()
         if time.time()<end and enough():
-            positions=ir('getCurrentTrainsXML_WithTrainType',TrainType='D')
-            for row in positions:discover(row,True)
+            if expanded_collection():
+                classify=classify_services(index)
+                for row in ir('getCurrentTrainsXML'):
+                    group=classify(row)
+                    if group:discover(row,True,group)
+            else:
+                classify=lambda row: 'dart' if (row.get('traintype') or '').strip().upper()=='DART' else None
+            # Keep DART discovery independent of timetable matches, including extra services.
+            for row in ir('getCurrentTrainsXML_WithTrainType',TrainType='D'):
+                discover(row,True)
             for station in sorted(STATIONS,key=lambda s:state['boards'].get(s,0)):
                 if not enough() or time.time()>=end:break
                 if time.time()-state['boards'].get(station,0)<1800:continue
                 rows=ir('getStationDataByCodeXML_WithNumMins',StationCode=station,NumMins=90)
                 state['boards'][station]=time.time()
                 for row in rows:
-                    if (row.get('traintype') or '').strip().upper()=='DART':discover(row)
+                    group=classify(row)
+                    if group:discover(row,group=group)
         for key,s in sorted(state['services'].items(),key=lambda p:p[1]['last_movement']):
             if not enough():break
             # Follow known journeys for up to two hours after disappearance; never extend the trial deadline.
@@ -119,11 +131,12 @@ def execute(s3,ddb,secrets,context):
                 if any(service_key(r)!=(s['code'],s['date']) for r in rows):raise ValueError('Irish Rail response identity mismatch')
                 # Preserve undocumented states instead of dropping them as out of scope.
                 types={r.get('locationtype') for r in rows}
-                s['scope']='corridor' if in_corridor(rows) else 'outside' if {'O','D'}<=types else 'unresolved'
+                group=s.get('service_group','dart')
+                s['scope']='shared_route' if group!='dart' else 'corridor' if in_corridor(rows) else 'outside' if {'O','D'}<=types else 'unresolved'
                 request=results[-1]
                 evidence_key=prefix+'/service-evidence/'+s['date']+'/'+s['code']+'.json'
                 projected=project(rows,request,optional_json(s3,bucket,evidence_key))
-                put_json(s3,bucket,evidence_key,{'code':s['code'],'service_date':s['date'],'scope':s['scope'],'first_seen':s['first_seen'],'last_running':s.get('last_running'),**projected})
+                put_json(s3,bucket,evidence_key,{'code':s['code'],'service_date':s['date'],'scope':s['scope'],'service_group':group,'first_seen':s['first_seen'],'last_running':s.get('last_running'),**projected})
         local_date=dt.datetime.now(ZoneInfo('Europe/Dublin')).date().isoformat()
         if time.time()<end and state.get('plan_date_key')!=local_date+'|'+state['index_key']:
             put_json(s3,bucket,prefix+'/plan-references/'+local_date+'/'+index['sha256']+'.json',{'index_key':state['index_key'],'captured_at':time.time()})
@@ -146,7 +159,8 @@ def handler(event,context):
         s3,ddb,secrets=clients()
         index=get_json(s3,os.environ['BUCKET'],os.environ['INDEX_KEY'])
         if os.environ.get('NTA_ENABLED','true')!='true':
-            meta,raw=archive_request(s3,os.environ['BUCKET'],os.environ['PREFIX']+'/preflight','irishrail',BASE+'getCurrentTrainsXML_WithTrainType?TrainType=D')
+            method='getCurrentTrainsXML' if expanded_collection() else 'getCurrentTrainsXML_WithTrainType?TrainType=D'
+            meta,raw=archive_request(s3,os.environ['BUCKET'],os.environ['PREFIX']+'/preflight','irishrail',BASE+method)
             if meta['error'] or raw is None:raise RuntimeError('Irish Rail preflight failed')
             parsed=parse_rows(raw)
             return {'status':'ready','source':'irishrail','running_list_rows':len(parsed),'rail_trips':len(index['trips'])}
