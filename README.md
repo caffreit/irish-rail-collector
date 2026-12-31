@@ -2,6 +2,8 @@
 
 Target: DART services between Malahide/Howth and Bray/Greystones, including intermediate stops and short workings.
 
+See [DART analysis goals and ideas](docs/analysis-goals.md) for questions, suggested plots and links to work so far.
+
 The recommended primary source is Irish Rail's realtime XML API. See [API research and collector audit](docs/dart-api-research.md) for source links, available fields, limitations and a proposed collection trial.
 
 Run a read-only live probe with Python 3, without dependencies or an API key:
@@ -63,3 +65,7 @@ Offline reports are `data/coverage-audit/coverage.html` and the separate `data/c
 The [daily reporting guide](docs/daily-reporting.md) describes the Irish Rail-only week from 23–30 November, next-day settlement at 06:00, daily cost/data emails at 09:00, fixed stop dates, and the SNS email confirmation. The first collection was verified against real archived responses. The initial report was generated; email delivery requires subscription confirmation.
 
 The new prediction accuracy and delay recovery report is `data/coverage-audit/prediction-recovery.html`. Rebuild it with `.venv/bin/python scripts/prediction_recovery.py`.
+
+## October 2025 historical NTA bus archive
+
+The [historical bus analysis roadmap and results](docs/historical-bus-analysis.md) tracks the goals, completed analyses (#1–#8 plus the BusConnects Phase 7 / F-Spine launch study), rebuild commands, and open backlog for the 61M-row October 2025 NTA vehicle-position archive mirrored under `data/historical-audit/`. Open `data/historical-audit/index.html` for the unified offline report hub and cross-report Route Finder.
